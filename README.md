@@ -12,6 +12,7 @@ and the new **Grenadier** perk turns a brother into a bomb specialist. Everythin
 |---|---|
 | **Acid Flask** | Splashes a **7-tile area** (the target and all 6 neighbours), like the Fire Bomb |
 | **Flask of Blessed Water** (Holy Water) | Splashes a **7-tile area**. Craft more of them with [Crafting Expansion Reforged](https://github.com/Sile735/mod_crafting_expansion_reforged) |
+| **Gravedust Pot** (Reforged) | Covers a **7-tile area** with Grave Chill, and can be **slung** like every other bomb. Undead and poison-immune targets are not affected |
 | **Fire Bomb** | Burning ground also triggers a **negative morale check** (-20 Resolve) on whoever stands in it – your own brothers too, don't stand in the fire! A target that takes all 3 burn ticks may rout. |
 
 ## New Bombs
@@ -44,6 +45,13 @@ The mod is **safe to add to an existing savegame**.
 ---
 
 ## Changelog
+
+**0.6.0**
+- Reforged's new **Gravedust Pot** works like the other bombs: hits 7 tiles, can be slung from the bag, and gets everything from Grenadier (range, Fatigue, free use)
+- Grave Chill now fades over 2 turns as its tooltip says; it used to end at the start of the victim's first turn. This also applies to the bite of Reforged's Hollenhunds
+- Tooltips: Acid Flask, Blessed Water and Gravedust Pot no longer claim a 33% chance to hit bystanders, and every thrown bomb shows its range
+- Fixed: throwing an Acid Flask or Blessed Water at an empty tile did not work
+- Acid splashes are visible on empty tiles; the Gravedust Pot has a sling icon and a greyed-out icon
 
 **0.5.0**
 - Grenadier rework: the free use is tracked per bomb and refreshes every battle (the old counter did not refresh for equipped bombs and could go negative)

@@ -85,7 +85,7 @@
 
 		foreach (i, line in _tooltip)
 		{
-			if (line.id == 6)
+			if ("text" in line && line.text.tostring().find("destroyed on use") != null)
 			{
 				_tooltip[i] = entry;
 				return;
@@ -97,6 +97,9 @@
 	// Skill tooltip: show whether the free use of this bomb is still available (Grenadier only)
 	function addSkillTooltip( _skill, _tooltip )
 	{
+		::mod_bombs.updateAreaText(_tooltip);
+		::mod_bombs.addRangeText(_skill, _tooltip);
+
 		local item = _skill.getItem();
 		if (::MSU.isNull(item) || !this.hasPerk(_skill.getContainer().getActor()))
 			return;
@@ -140,6 +143,7 @@
 			q.getTooltip = @(__original) { function getTooltip()
 			{
 				local ret = __original();
+				::mod_bombs.updateAreaText(ret);
 				::mod_bombs.Grenadier.updateItemTooltip(this, ret);
 				return ret;
 			}}.getTooltip;
@@ -159,6 +163,119 @@
 			}}.onUse;
 		});
 	}
+};
+
+// Flasks that only had a chance to hit bystanders (vanilla, Reforged) now always hit the whole area: say so
+::mod_bombs.AreaText <- "Hits everyone in an area of " + ::MSU.Text.colorDamage("7") + " tiles, friend and foe alike";
+::mod_bombs.updateAreaText <- function( _tooltip )
+{
+	foreach (line in _tooltip)
+	{
+		if ("text" in line && line.text.tostring().find("chance to hit bystanders") != null)
+			line.text = this.AreaText;
+	}
+};
+
+// Thrown bombs show their current range (with the Grenadier bonus). Slung bombs get their range line from Reforged.
+::mod_bombs.addRangeText <- function( _skill, _tooltip )
+{
+	if (_skill.getID().find("sling") != null)
+		return;
+
+	foreach (line in _tooltip)
+	{
+		if ("text" in line && line.text.tostring().find("Has a range of") != null)
+			return;
+	}
+	_tooltip.push({
+		id = 7,
+		type = "text",
+		icon = "ui/icons/vision.png",
+		text = "Has a range of " + ::MSU.Text.colorPositive(_skill.m.MaxRange) + " tiles"
+	});
+};
+
+// The target tile plus all existing neighbours
+::mod_bombs.getAffectedTiles <- function( _targetTile )
+{
+	local ret = [_targetTile];
+	for (local i = 0; i < 6; i++)
+	{
+		if (_targetTile.hasNextTile(i))
+			ret.push(_targetTile.getNextTile(i));
+	}
+	return ret;
+};
+
+// Turns a flask skill that hits one target into one that always hits 7 tiles, aimed at any tile (also empty ones).
+// Used for the Acid Flask, Blessed Water and Reforged's Gravedust Pot; the slung versions inherit all of it.
+//   _script    - the throw skill
+//   _applyName - name of its function that runs when the flask lands
+//   _onTile    - function( _skill, _tile ), called for each of the 7 tiles
+// Also wraps the free use and the bomb specialization, so don't call hookBombSkill for the same script.
+::mod_bombs.hookAreaFlask <- function( _script, _applyName, _onTile )
+{
+	::mod_bombs.HooksMod.hook(_script, function(q) {
+		// Highlight the whole area while aiming
+		q.onTargetSelected = @() { function onTargetSelected( _targetTile )
+		{
+			foreach (t in ::mod_bombs.getAffectedTiles(_targetTile))
+			{
+				::Tactical.getHighlighter().addOverlayIcon(::Const.Tactical.Settings.AreaOfEffectIcon, t, t.Pos.X, t.Pos.Y);
+			}
+		}}.onTargetSelected;
+
+		// Any tile in range is a valid target, it does not need to contain an enemy
+		q.onVerifyTarget = @() { function onVerifyTarget( _originTile, _targetTile )
+		{
+			return true;
+		}}.onVerifyTarget;
+
+		// Same as the original, which reads the position from the target and so breaks on an empty tile
+		q.onUse = @() { function onUse( _user, _targetTile )
+		{
+			if (this.m.IsShowingProjectile && this.m.ProjectileType != 0 && _user.getTile().getDistanceTo(_targetTile) >= ::Const.Combat.SpawnProjectileMinDist)
+			{
+				local flip = !this.m.IsProjectileRotated && _targetTile.Pos.X > _user.getPos().X;
+				::Tactical.spawnProjectileEffect(::Const.ProjectileSprite[this.m.ProjectileType], _user.getTile(), _targetTile, 1.0, this.m.ProjectileTimeScale, this.m.IsProjectileRotated, flip);
+			}
+
+			::mod_bombs.Grenadier.beginUse(this);
+			_user.getItems().unequip(_user.getItems().getItemAtSlot(::Const.ItemSlot.Offhand));
+			::mod_bombs.Grenadier.endUse(this);
+
+			::Time.scheduleEvent(::TimeUnit.Real, 200, this[_applyName].bindenv(this), {
+				Skill = this,
+				TargetTile = _targetTile
+			});
+			return true;
+		}}.onUse;
+
+		// Runs once the flask lands
+		q[_applyName] = @() { function onApplyArea( _data )
+		{
+			local skill = _data.Skill;
+			if (skill.m.SoundOnHit.len() != 0)
+				::Sound.play(::MSU.Array.rand(skill.m.SoundOnHit), ::Const.Sound.Volume.Skill, _data.TargetTile.Pos);
+
+			foreach (tile in ::mod_bombs.getAffectedTiles(_data.TargetTile))
+				_onTile(skill, tile);
+		}}.onApplyArea;
+
+		// +1 range, reduced fatigue and sling range when specialized in bombs
+		q.onAfterUpdate = @(__original) { function onAfterUpdate( _properties )
+		{
+			__original(_properties);
+			::mod_bombs.applyBombSpecialization(this, _properties);
+		}}.onAfterUpdate;
+
+		q.getTooltip = @(__original) { function getTooltip()
+		{
+			local ret = __original();
+			::mod_bombs.Grenadier.addSkillTooltip(this, ret);
+			return ret;
+		}}.getTooltip;
+	});
 };
 
 // Bomb specialization: call from onAfterUpdate of every bomb skill (after __original)

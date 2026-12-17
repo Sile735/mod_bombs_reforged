@@ -1,60 +1,13 @@
-// Throw Acid Flask: splashes the target tile AND the 6 surrounding tiles (vanilla: target tile only),
-// can target any tile (also empty ones), plus Grenadier / bomb specialization support.
-::mod_bombs.HooksMod.hook("scripts/skills/actives/throw_acid_flask", function(q) {
-	// Returns the target tile plus all existing neighbours
-	q.mb_getAffectedTiles <- function( _targetTile )
+// Throw Acid Flask: splashes 7 tiles (vanilla: the target, 33% for each neighbour).
+::mod_bombs.hookAreaFlask("scripts/skills/actives/throw_acid_flask", "onApplyAcid", function( _skill, _tile )
+{
+	if (_tile.IsOccupiedByActor)
 	{
-		local ret = [_targetTile];
-		for (local i = 0; i < 6; i++)
-		{
-			if (_targetTile.hasNextTile(i))
-				ret.push(_targetTile.getNextTile(i));
-		}
-		return ret;
+		_skill.applyAcid(_tile.getEntity());
+		return;
 	}
 
-	// Highlight the whole area while aiming
-	q.onTargetSelected = @() { function onTargetSelected( _targetTile )
-	{
-		foreach (t in this.mb_getAffectedTiles(_targetTile))
-		{
-			::Tactical.getHighlighter().addOverlayIcon(::Const.Tactical.Settings.AreaOfEffectIcon, t, t.Pos.X, t.Pos.Y);
-		}
-	}}.onTargetSelected;
-
-	// Any tile in range is a valid target, it does not need to contain an enemy
-	q.onVerifyTarget = @() { function onVerifyTarget( _originTile, _targetTile )
-	{
-		return true;
-	}}.onVerifyTarget;
-
-	// Scheduled by vanilla onUse after the projectile lands
-	q.onApplyAcid = @() { function onApplyAcid( _data )
-	{
-		local skill = _data.Skill;
-		if (skill.m.SoundOnHit.len() != 0)
-		{
-			::Sound.play(::MSU.Array.rand(skill.m.SoundOnHit), ::Const.Sound.Volume.Skill, _data.TargetTile.Pos);
-		}
-
-		foreach (tile in skill.mb_getAffectedTiles(_data.TargetTile))
-		{
-			if (tile.IsOccupiedByActor)
-				skill.applyAcid(tile.getEntity());
-		}
-	}}.onApplyAcid;
-
-	// +1 range, reduced fatigue and sling range when specialized in bombs (see bombs/grenadier_helper.nut)
-	q.onAfterUpdate = @(__original) { function onAfterUpdate( _properties )
-	{
-		__original(_properties);
-		::mod_bombs.applyBombSpecialization(this, _properties);
-	}}.onAfterUpdate;
-
-	q.getTooltip = @(__original) { function getTooltip()
-	{
-		local ret = __original();
-		::mod_bombs.Grenadier.addSkillTooltip(this, ret);
-		return ret;
-	}}.getTooltip;
+	// Vanilla's acid splash on empty ground
+	foreach (p in ::Const.Tactical.AcidParticles)
+		::Tactical.spawnParticleEffect(true, p.Brushes, _tile, p.Delay, p.Quantity, p.LifeTimeQuantity, p.SpawnRate, p.Stages);
 });
