@@ -24,6 +24,13 @@ and the new **Grenadier** perk turns a brother into a bomb specialist. Everythin
 
 Both can be thrown from the offhand or slung from the bag with a sling, like vanilla bombs under Reforged.
 
+## Weapon Poisons
+
+**Goblin Poison** and **Poisoned Oil** are now applied before the battle, like the Cat Potion: right-click them in the inventory.
+- The coating lasts for the **whole next battle** (100 attacks instead of 4)
+- No bag slot, Action Points or Fatigue needed
+- **No addiction** or sickness
+
 ## New Perk: Grenadier
 
 *Throwing perk group, tier 7*
@@ -45,6 +52,9 @@ The mod is **safe to add to an existing savegame**.
 ---
 
 ## Changelog
+
+**0.7.0**
+- Goblin Poison and Poisoned Oil are applied from the inventory before a battle and last for all of it (100 attacks instead of 4), without causing addiction. Bottles in a brother's bag move to the stash when you load your save
 
 **0.6.0**
 - Reforged's new **Gravedust Pot** works like the other bombs: hits 7 tiles, can be slung from the bag, and gets everything from Grenadier (range, Fatigue, free use)

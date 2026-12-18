@@ -4,7 +4,7 @@
 ::mod_bombs <- {
 	ID = "mod_bombs",
 	Name = "Bombs Reforged",
-	Version = "0.6.0",	// keep in sync with the GitHub release tag
+	Version = "0.7.0",	// keep in sync with the GitHub release tag
 	GitHubURL = "https://github.com/Sile735/mod_bombs_reforged"
 };
 
